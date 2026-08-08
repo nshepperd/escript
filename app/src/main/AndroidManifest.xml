@@ -21,7 +21,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Allow sharing eScript links/text into the app -->
+            <!-- Receive text shared from other apps -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -29,7 +29,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Automatic import of eScript tokens from incoming SMS -->
+        <!-- Import eScript tokens from new SMS messages -->
         <receiver
             android:name=".sms.SmsReceiver"
             android:exported="true"

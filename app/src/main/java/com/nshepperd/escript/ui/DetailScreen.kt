@@ -61,10 +61,10 @@ import com.nshepperd.escript.data.ScriptStatus
 import com.nshepperd.escript.qr.Qr
 
 /**
- * Full-screen view of one script: a scannable QR code plus medication details.
+ * Full-screen view of one script: a QR code and the medication details.
  *
- * This page is generated locally from stored data, so it works even when the
- * original eScript page is unreachable — the QR code is what the pharmacy scans.
+ * The app makes this page from local data. Thus the page operates when the
+ * eScript page is not reachable. The pharmacy scans only the QR code.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +77,7 @@ fun DetailScreen(
     val scripts by vm.scripts.collectAsStateWithLifecycle()
     val script = scripts.firstOrNull { it.token == token }
     if (script == null) {
-        // Deleted while open.
+        // The script was deleted while this screen was open.
         LaunchedEffect(Unit) { onBack() }
         return
     }
@@ -114,7 +114,7 @@ fun DetailScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // QR stays black-on-white in both themes for scanability.
+            // Keep the QR code black on white in all themes so scanners can read it.
             Surface(
                 color = Color.White,
                 shape = RoundedCornerShape(20.dp),

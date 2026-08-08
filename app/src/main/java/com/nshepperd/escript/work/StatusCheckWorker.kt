@@ -12,8 +12,8 @@ import com.nshepperd.escript.App
 import java.util.concurrent.TimeUnit
 
 /**
- * Daily background job: checks whether active scripts have been dispensed,
- * expired or cancelled, and fills in missing medication details.
+ * Daily job. It finds active scripts that are dispensed, expired, or
+ * cancelled, and adds missing medication details.
  */
 class StatusCheckWorker(
     context: Context,

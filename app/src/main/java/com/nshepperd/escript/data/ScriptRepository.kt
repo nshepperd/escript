@@ -33,7 +33,6 @@ class ScriptRepository(
             if (rowId != -1L) {
                 added++
                 val token = scripts[i].token
-                // Enrich newly added scripts in the background.
                 scope.launch { runCatching { enrich(token) } }
             }
         }
@@ -41,9 +40,9 @@ class ScriptRepository(
     }
 
     /**
-     * Fetch the token page for one script: update its status if the page reports a
-     * terminal state, and fill in medication details (via PBS) if missing.
-     * Returns the refreshed script, or null if it no longer exists / is unreachable.
+     * Gets the token page for one script. Sets the status if the page shows a
+     * terminal state. Adds missing medication details from PBS.
+     * Returns the new script, or null if it is deleted or not reachable.
      */
     suspend fun enrich(token: String): Script? {
         val script = dao.byToken(token) ?: return null
@@ -77,7 +76,7 @@ class ScriptRepository(
         return updated
     }
 
-    /** Daily background pass: status-check active scripts, enrich anything missing details. */
+    /** Daily pass: checks active scripts and enriches scripts with missing details. */
     suspend fun dailyCheck() {
         val targets = (dao.activeScripts() + dao.unenrichedScripts()).distinctBy { it.token }
         for (script in targets) {

@@ -8,11 +8,11 @@ import org.json.JSONObject
 import java.net.URLEncoder
 
 /**
- * Looks up medication details from the PBS (Pharmaceutical Benefits Scheme)
- * public data API, given a medication line like "amoxicillin 500 mg capsule, 20".
+ * Gets medication details from the PBS (Pharmaceutical Benefits Scheme) public
+ * data API for a medication line, for example "amoxicillin 500 mg capsule, 20".
  *
- * API docs: https://data.pbs.gov.au/api-docs (v3). The subscription key below is
- * the published key for anonymous public access.
+ * API docs: https://data.pbs.gov.au/api-docs (v3). The key below is the
+ * published key for anonymous public access.
  */
 object PbsClient {
     private const val BASE = "https://data-api.health.gov.au/pbs/api/v3"
@@ -36,7 +36,7 @@ object PbsClient {
             val name = LEADING_NAME_RE.find(normalized)?.value?.trim()?.lowercase() ?: return@withContext null
             if (name.length < 3) return@withContext null
 
-            // Try as a generic drug name first, then as a brand name.
+            // Try the generic name first, then the brand name.
             val records = query(client, "li_drug_name", name)
                 ?: query(client, "brand_name", name)
                 ?: return@withContext fromTextOnly(normalized)
@@ -48,7 +48,7 @@ object PbsClient {
                 ?: records.firstOrNull()
                 ?: return@withContext fromTextOnly(normalized)
 
-            // Only report a brand if the match narrows it down to a single one.
+            // Report a brand only when the match gives one brand.
             val brands = (exact.ifEmpty { listOf(best) })
                 .map { it.optString("brand_name") }
                 .filter { it.isNotBlank() }
@@ -69,7 +69,7 @@ object PbsClient {
             )
         }
 
-    /** Fallback when PBS has no match: parse what we can out of the text itself. */
+    /** If PBS has no match, parse the details from the text. */
     private fun fromTextOnly(normalized: String): PbsInfo? {
         val strength = STRENGTH_RE.find(normalized)?.value ?: return null
         return PbsInfo(

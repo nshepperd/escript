@@ -91,7 +91,7 @@ fun ListScreen(
     val visible = byBucket[bucket].orEmpty()
     val selectionMode = selected.isNotEmpty()
 
-    // Drop selections that are no longer visible (moved tab, archived, deleted).
+    // Remove the selections that are not visible (tab change, archive, delete).
     LaunchedEffect(visible) {
         selected = selected.intersect(visible.map { it.token }.toSet())
     }
@@ -102,7 +102,7 @@ fun ListScreen(
         if (granted) vm.importFromSms(explicit = true)
     }
 
-    // Automatic SMS import on open, if permission was already granted.
+    // Import from SMS on open, if the permission is granted.
     LaunchedEffect(Unit) {
         if (SmsReader.hasPermission(context)) vm.importFromSms(explicit = false)
     }

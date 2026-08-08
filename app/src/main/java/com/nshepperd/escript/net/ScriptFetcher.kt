@@ -8,12 +8,11 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 /**
- * Fetches an eScript token page and makes a best-effort attempt to read the
- * script's state and medication details out of the HTML.
+ * Gets an eScript token page and tries to read the script status and the
+ * medication details from the HTML.
  *
- * The token pages are served by the prescription delivery services (eRx et al)
- * and are not a stable API, so everything here is defensive: if nothing can be
- * parsed the script simply keeps its current state.
+ * The token pages are not a stable API. If the parse finds no data, the
+ * script keeps its current state.
  */
 class ScriptFetcher(
     private val client: OkHttpClient = defaultClient,
@@ -69,10 +68,7 @@ class ScriptFetcher(
         return null to null
     }
 
-    /**
-     * Look for a line that reads like a medication description, e.g.
-     * "amoxicillin 500 mg capsule, 20" — a drug name followed by a strength.
-     */
+    /** Finds a line with a drug name and a strength, for example "amoxicillin 500 mg capsule, 20". */
     private fun findMedicationText(text: String): String? =
         text.lineSequence()
             .map { it.replace(Regex("\\s+"), " ").trim() }
@@ -93,7 +89,7 @@ class ScriptFetcher(
             """(?i)\b[a-z][a-z\- ]{2,40}\s\d+(\.\d+)?\s?(mg|mcg|microgram(s)?|g|mL|international units?|IU|%)\b"""
         )
 
-        /** Ordered: more specific phrases first. */
+        /** The more specific phrases come first. */
         private val STATUS_KEYWORDS: List<Pair<String, ScriptStatus>> = listOf(
             "has been dispensed" to ScriptStatus.DISPENSED,
             "already been dispensed" to ScriptStatus.DISPENSED,

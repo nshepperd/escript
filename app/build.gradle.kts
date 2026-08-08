@@ -23,7 +23,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Debug-signed so the release APK is directly sideloadable.
+            // Sign with the debug key so you can sideload the release APK.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

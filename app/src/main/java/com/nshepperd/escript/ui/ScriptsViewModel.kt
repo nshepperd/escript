@@ -37,7 +37,7 @@ class ScriptsViewModel(application: Application) : AndroidViewModel(application)
         _messages.tryEmit(importMessage(result))
     }
 
-    /** Scan the SMS inbox. When [explicit] is false (automatic scan on open), stay quiet unless something new turned up. */
+    /** Scans the SMS inbox. When [explicit] is false (automatic scan), a message shows only for new scripts. */
     fun importFromSms(explicit: Boolean) = viewModelScope.launch {
         busy = true
         try {

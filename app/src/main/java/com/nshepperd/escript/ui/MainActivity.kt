@@ -19,7 +19,7 @@ import com.nshepperd.escript.ui.theme.EScriptTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
-    /** Text shared into the app via ACTION_SEND, consumed by the UI. */
+    /** Text received through ACTION_SEND. The UI consumes it. */
     private val sharedText = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {

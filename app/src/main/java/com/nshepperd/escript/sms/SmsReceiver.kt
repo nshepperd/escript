@@ -10,12 +10,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** Imports eScript tokens from SMS messages as they arrive. */
+/** Imports eScript tokens from new SMS messages. */
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
-        // Multipart messages arrive as several PDUs of one logical SMS: join them.
+        // A multipart SMS arrives as two or more PDUs. Join them.
         val body = messages.joinToString("") { it.messageBody.orEmpty() }
         val parsed = TokenParser.extract(body, strict = true)
         if (parsed.isEmpty()) return

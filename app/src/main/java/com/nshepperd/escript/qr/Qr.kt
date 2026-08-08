@@ -7,7 +7,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 
 object Qr {
-    /** Render [content] as a QR code bitmap of [size] x [size] pixels. */
+    /** Makes a QR code bitmap for [content], [size] x [size] pixels. */
     fun encode(content: String, size: Int = 1024): Bitmap {
         val matrix = MultiFormatWriter().encode(
             content,
