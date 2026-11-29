@@ -190,7 +190,7 @@ fun ListScreen(
                             onOpenImport()
                         },
                         icon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
-                        text = { Text("Paste links") },
+                        text = { Text("Paste links or tokens") },
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -251,8 +251,8 @@ private fun toggle(set: Set<String>, token: String): Set<String> =
     if (token in set) set - token else set + token
 
 private fun scanOptions(): ScanOptions = ScanOptions().apply {
-    setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-    setPrompt("Scan an eScript QR code")
+    setDesiredBarcodeFormats(ScanOptions.QR_CODE, ScanOptions.CODE_128)
+    setPrompt("Scan an eScript QR code or barcode")
     setBeepEnabled(false)
     setOrientationLocked(false)
 }

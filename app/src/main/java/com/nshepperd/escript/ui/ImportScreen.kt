@@ -59,9 +59,9 @@ fun ImportScreen(
                 .padding(16.dp)
         ) {
             Text(
-                "Paste one or more eScript links below — for example the link from an " +
-                    "SMS or email. Multiple links can be pasted at once; anything else " +
-                    "in the text is ignored.",
+                "Paste one or more eScript links or tokens below — for example the " +
+                    "link from an SMS or a copied 18-character token. Multiple items " +
+                    "can be pasted at once; anything else in the text is ignored.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -72,7 +72,7 @@ fun ImportScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 160.dp),
-                placeholder = { Text("https://ausscripts.erx.com.au/scripts/…") },
+                placeholder = { Text("https://ausscripts.erx.com.au/scripts/… or token") },
             )
             Spacer(Modifier.height(16.dp))
             Button(

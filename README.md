@@ -10,13 +10,14 @@ Fully written by Claude Fable 5. Good work, Claude!
 - **SMS import** — the app finds eScript links in the SMS inbox and in new
   messages. This needs the SMS permission (tap the message icon in the top
   bar).
-- **Manual import** — paste eScript URLs, scan an eScript QR code, or share
-  text into the app from a different app.
+- **Manual import** — paste eScript URLs or bare tokens, scan an eScript QR
+  code or Code 128 barcode, or share text into the app from a different app.
 - **Status tabs** — Active, Archived, and Completed. The Completed tab shows
   the scripts that are dispensed, expired, or cancelled.
-- **QR code display** — tap a script to show a full-screen QR code for the
-  pharmacy. The app makes the QR code from local data. Thus it operates when
-  the eScript page is not available.
+- **QR code and barcode display** — tap a script to show a QR code, copyable
+  token, and Code 128 linear barcode for the pharmacy. All barcodes encode the
+  bare prescription token (DSPID) from local data, matching official eRx token
+  pages even when offline.
 - **Medication details** — the app reads the medication line from the token
   page. It then gets the brand name, generic name, strength, form, and
   quantity from the [PBS public data API](https://data.pbs.gov.au/).
@@ -46,10 +47,10 @@ OkHttp / ZXing. One module, minSdk 26, targetSdk 36.
 
 ## Architecture
 
-- `token/TokenParser` — finds token URLs in free text. In strict mode (SMS
-  import) it accepts an unknown host only when the text refers to a
-  prescription. It always accepts known eScript hosts. Manual import is not
-  strict.
+- `token/TokenParser` — finds token URLs (and bare tokens in lenient mode) in
+  free text. Strict mode (SMS import) accepts allowlisted eScript hosts only.
+  Manual import, share, and QR/barcode scanning use lenient mode and map bare
+  tokens to the canonical eRx URL.
 - `net/ScriptFetcher` — reads the token page for a medication line and status
   keywords ("has been dispensed", "has expired", …). The token pages are not a
   stable API. If the parse fails, the script does not change. You can set the

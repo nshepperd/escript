@@ -8,6 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 class ScriptRepository(
     private val dao: ScriptDao,
@@ -15,6 +17,9 @@ class ScriptRepository(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     val all: Flow<List<Script>> = dao.observeAll()
+
+    /** Caps background fetches so one import cannot open a request per token at once. */
+    private val fetchLimit = Semaphore(3)
 
     data class ImportResult(val added: Int, val duplicates: Int)
 
@@ -25,7 +30,13 @@ class ScriptRepository(
         val distinct = parsed.distinctBy { it.token }
         if (distinct.isEmpty()) return ImportResult(0, 0)
         val scripts = distinct.map {
-            Script(token = it.token, url = it.url, source = source, smsBody = it.context)
+            Script(
+                token = it.token,
+                url = it.url,
+                source = source,
+                smsBody = it.context,
+                sender = it.sender,
+            )
         }
         val rowIds = dao.insertAll(scripts)
         var added = 0
@@ -33,7 +44,7 @@ class ScriptRepository(
             if (rowId != -1L) {
                 added++
                 val token = scripts[i].token
-                scope.launch { runCatching { enrich(token) } }
+                scope.launch { fetchLimit.withPermit { runCatching { enrich(token) } } }
             }
         }
         return ImportResult(added, distinct.size - added)
@@ -43,9 +54,14 @@ class ScriptRepository(
      * Gets the token page for one script. Sets the status if the page shows a
      * terminal state. Adds missing medication details from PBS.
      * Returns the new script, or null if it is deleted or not reachable.
+     *
+     * Unattended calls fetch allowlisted provider hosts only, so that importing
+     * a link cannot make the device call out to a host someone else chose.
+     * [userInitiated] lifts that for the explicit "Check now" button.
      */
-    suspend fun enrich(token: String): Script? {
+    suspend fun enrich(token: String, userInitiated: Boolean = false): Script? {
         val script = dao.byToken(token) ?: return null
+        if (!userInitiated && !TokenParser.isKnownHostUrl(script.url)) return null
         val info = fetcher.fetch(script.url)
         if (!info.reachable) return null
 

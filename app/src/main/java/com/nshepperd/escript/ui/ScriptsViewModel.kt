@@ -57,7 +57,7 @@ class ScriptsViewModel(application: Application) : AndroidViewModel(application)
     fun checkNow(script: Script) = viewModelScope.launch {
         busy = true
         try {
-            val updated = repo.enrich(script.token)
+            val updated = repo.enrich(script.token, userInitiated = true)
             _messages.tryEmit(
                 when {
                     updated == null -> "Couldn't reach the script page"

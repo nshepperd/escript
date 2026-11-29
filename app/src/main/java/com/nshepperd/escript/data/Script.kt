@@ -37,6 +37,12 @@ data class Script(
     val rawMedText: String? = null,
     /** Body of the source SMS, if any. */
     val smsBody: String? = null,
+    /**
+     * Originating address of the source SMS, if any. Shown so the user can judge
+     * where a script came from. SMS sender ids are spoofable, so this is a hint,
+     * never a guarantee.
+     */
+    val sender: String? = null,
 ) {
     val displayName: String
         get() = brandName ?: genericName ?: rawMedText ?: "Script ${token.take(8)}…"
