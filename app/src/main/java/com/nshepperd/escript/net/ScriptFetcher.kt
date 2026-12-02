@@ -37,21 +37,30 @@ class ScriptFetcher(
             }
         }.getOrElse { return@withContext PageInfo(reachable = false) }
 
-        val text = stripHtml(body)
+        parseHtml(body)
+    }
+
+    internal fun parseHtml(html: String): PageInfo {
+        val text = stripHtml(html)
         val (status, detail) = detectStatus(text)
-        PageInfo(
+        return PageInfo(
             reachable = true,
             detectedStatus = status,
             statusDetail = detail,
-            medText = findMedicationText(text),
+            medText = findMedicationText(html, text),
         )
     }
 
     private fun stripHtml(html: String): String =
-        html.replace(Regex("(?is)<(script|style)[^>]*>.*?</\\1>"), " ")
-            .replace(Regex("<[^>]+>"), "\n")
-            .replace("&amp;", "&").replace("&nbsp;", " ")
-            .replace("&lt;", "<").replace("&gt;", ">").replace("&#39;", "'").replace("&quot;", "\"")
+        decodeEntities(
+            html.replace(SCRIPT_OR_STYLE_RE, " ")
+                .replace(HTML_TAG_RE, "\n")
+        )
+
+    private fun decodeEntities(text: String): String =
+        text.replace("&amp;", "&").replace("&nbsp;", " ")
+            .replace("&lt;", "<").replace("&gt;", ">")
+            .replace("&#39;", "'").replace("&quot;", "\"")
 
     private fun detectStatus(text: String): Pair<ScriptStatus?, String?> {
         val lower = text.lowercase()
@@ -68,12 +77,47 @@ class ScriptFetcher(
         return null to null
     }
 
-    /** Finds a line with a drug name and a strength, for example "amoxicillin 500 mg capsule, 20". */
-    private fun findMedicationText(text: String): String? =
-        text.lineSequence()
-            .map { it.replace(Regex("\\s+"), " ").trim() }
+    /**
+     * Finds the medication line on a token page, for example
+     * "amoxicillin 500 mg capsule, 20" or "Insulin aspart Vial 100U/mL 5x10mL".
+     *
+     * Prefers eRx-style `<h3>` headings that match [MED_RE], then falls back to
+     * any plain-text line matching [MED_RE], and finally to a non-boilerplate `<h3>`.
+     */
+    private fun findMedicationText(html: String, plainText: String): String? {
+        val headings = extractHeadings(html)
+        headings.firstOrNull { MED_RE.containsMatchIn(it) }?.let { return it }
+
+        plainText.lineSequence()
+            .map { it.replace(WHITESPACE_RE, " ").trim() }
             .filter { it.length in 8..120 }
             .firstOrNull { MED_RE.containsMatchIn(it) }
+            ?.let { return it }
+
+        return headings.firstOrNull { isPlausibleMedicationHeading(it) }
+    }
+
+    private fun extractHeadings(html: String): List<String> {
+        val cleaned = html.replace(SCRIPT_OR_STYLE_RE, " ")
+        return H3_RE.findAll(cleaned)
+            .map { m ->
+                decodeEntities(m.groupValues[1].replace(HTML_TAG_RE, " "))
+                    .replace(WHITESPACE_RE, " ")
+                    .trim()
+            }
+            .filter { it.length in 3..120 }
+            .toList()
+    }
+
+    private fun isPlausibleMedicationHeading(heading: String): Boolean {
+        if (!heading.any { it.isLetter() }) return false
+        if (heading.contains('?') || heading.contains('!')) return false
+        if (heading.split(' ').size > 12) return false
+        if (detectStatus(heading).first != null) return false
+        val lower = heading.lowercase()
+        return BOILERPLATE_HEADING_PREFIXES.none { lower.startsWith(it) } &&
+            BOILERPLATE_HEADING_TERMS.none { lower.contains(it) }
+    }
 
     companion object {
         private const val USER_AGENT = "Mozilla/5.0 (Android) eScripts/1.0"
@@ -85,8 +129,35 @@ class ScriptFetcher(
             .followSslRedirects(true)
             .build()
 
+        private val SCRIPT_OR_STYLE_RE = Regex("(?is)<(script|style)[^>]*>.*?</\\1>")
+        private val HTML_TAG_RE = Regex("<[^>]+>")
+        private val H3_RE = Regex("""(?is)<h3\b[^>]*>(.*?)</h3>""")
+        private val WHITESPACE_RE = Regex("""\s+""")
+
         private val MED_RE = Regex(
-            """(?i)\b[a-z][a-z\- ]{2,40}\s\d+(\.\d+)?\s?(mg|mcg|microgram(s)?|g|mL|international units?|IU|%)\b"""
+            """(?i)\b[a-z][a-z\- +]{2,40}\s(?:\d+\s?[x×]\s?)?\d+(?:\.\d+)?\s?(?:mg|mcg|ug|µg|micrograms?|g|mL|international units?|units?|IU|U|mmol|mEq|%)(?![a-zA-Z0-9])"""
+        )
+
+        private val BOILERPLATE_HEADING_PREFIXES = listOf(
+            "electronic prescription",
+            "eprescription",
+            "prescription",
+            "this prescription",
+            "your prescription",
+            "erx",
+            "error",
+            "sorry",
+            "not found",
+            "invalid",
+            "unable to",
+            "privacy notice",
+        )
+
+        private val BOILERPLATE_HEADING_TERMS = listOf(
+            "copy token",
+            "prescription date",
+            "supplies remaining",
+            "repeats remaining",
         )
 
         /** The more specific phrases come first. */

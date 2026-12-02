@@ -68,7 +68,7 @@ class ScriptRepository(
         var updated = script.copy(lastCheckedAt = System.currentTimeMillis())
 
         val medText = info.medText
-        if (medText != null && (script.rawMedText == null || script.genericName == null)) {
+        if (medText != null && (userInitiated || script.rawMedText == null || script.genericName == null)) {
             updated = updated.copy(rawMedText = medText)
             runCatching { PbsClient.lookup(medText) }.getOrNull()?.let { pbs ->
                 updated = updated.copy(
